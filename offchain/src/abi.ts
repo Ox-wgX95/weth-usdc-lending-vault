@@ -1,0 +1,807 @@
+export const oracleLibErrorsAbi = [
+  {
+    type: "error",
+    name: "OracleLib__FutureTimestamp",
+    inputs: [
+      { name: "updatedAt", type: "uint256" },
+      { name: "currentTime", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "OracleLib__IncompleteRound",
+    inputs: [
+      { name: "roundId", type: "uint80" },
+      { name: "answeredInRound", type: "uint80" },
+    ],
+  },
+  {
+    type: "error",
+    name: "OracleLib__InvalidDecimals",
+    inputs: [
+      { name: "expected", type: "uint8" },
+      { name: "actual", type: "uint8" },
+    ],
+  },
+  {
+    type: "error",
+    name: "OracleLib__InvalidPrice",
+    inputs: [{ name: "answer", type: "int256" }],
+  },
+  {
+    type: "error",
+    name: "OracleLib__InvalidTimestamp",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "OracleLib__StalePrice",
+    inputs: [
+      { name: "updatedAt", type: "uint256" },
+      { name: "currentTime", type: "uint256" },
+    ],
+  },
+] as const;
+
+export const lendingVaultErrorsAbi = [
+  {
+    type: "error",
+    name: "LendingVault__HealthFactorTooLow",
+    inputs: [{ name: "healthFactor", type: "uint256" }],
+  },
+  {
+    type: "error",
+    name: "LendingVault__InsufficientCollateral",
+    inputs: [
+      { name: "requested", type: "uint256" },
+      { name: "available", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "LendingVault__InsufficientLiquidity",
+    inputs: [
+      { name: "requested", type: "uint256" },
+      { name: "available", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "LendingVault__InvalidTokenDecimals",
+    inputs: [
+      { name: "token", type: "address" },
+      { name: "expected", type: "uint8" },
+      { name: "actual", type: "uint8" },
+    ],
+  },
+  {
+    type: "error",
+    name: "LendingVault__LiquidationAmountTooSmall",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "LendingVault__NoDebt",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "LendingVault__OutstandingBadDebt",
+    inputs: [{ name: "badDebtWad", type: "uint256" }],
+  },
+  {
+    type: "error",
+    name: "LendingVault__PositionHealthy",
+    inputs: [{ name: "healthFactor", type: "uint256" }],
+  },
+  {
+    type: "error",
+    name: "LendingVault__ZeroAddress",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "LendingVault__ZeroAmount",
+    inputs: [],
+  },
+  ...oracleLibErrorsAbi,
+  {
+    type: "error",
+    name: "OwnableInvalidOwner",
+    inputs: [{ name: "owner", type: "address" }],
+  },
+  {
+    type: "error",
+    name: "OwnableUnauthorizedAccount",
+    inputs: [{ name: "account", type: "address" }],
+  },
+  {
+    type: "error",
+    name: "ReentrancyGuardReentrantCall",
+    inputs: [],
+  },
+  {
+    type: "error",
+    name: "SafeERC20FailedOperation",
+    inputs: [{ name: "token", type: "address" }],
+  },
+] as const;
+
+export const erc20ErrorsAbi = [
+  {
+    type: "error",
+    name: "ERC20InsufficientAllowance",
+    inputs: [
+      { name: "spender", type: "address" },
+      { name: "allowance", type: "uint256" },
+      { name: "needed", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "ERC20InsufficientBalance",
+    inputs: [
+      { name: "sender", type: "address" },
+      { name: "balance", type: "uint256" },
+      { name: "needed", type: "uint256" },
+    ],
+  },
+  {
+    type: "error",
+    name: "ERC20InvalidApprover",
+    inputs: [{ name: "approver", type: "address" }],
+  },
+  {
+    type: "error",
+    name: "ERC20InvalidReceiver",
+    inputs: [{ name: "receiver", type: "address" }],
+  },
+  {
+    type: "error",
+    name: "ERC20InvalidSender",
+    inputs: [{ name: "sender", type: "address" }],
+  },
+  {
+    type: "error",
+    name: "ERC20InvalidSpender",
+    inputs: [{ name: "spender", type: "address" }],
+  },
+] as const;
+
+export const lendingVaultAbi = [
+  {
+    type: "constructor",
+    inputs: [
+      { name: "weth", type: "address" },
+      { name: "usdc", type: "address" },
+      { name: "priceFeed", type: "address" },
+      { name: "initialOwner", type: "address" },
+    ],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "ANNUAL_INTEREST_RATE",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "CLOSE_FACTOR",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "INTEREST_SCALE",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "LIQUIDATION_BONUS",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "LIQUIDATION_THRESHOLD",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "MIN_HEALTH_FACTOR",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "ORACLE_TIMEOUT",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "PRICE_PRECISION",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "SECONDS_PER_YEAR",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "USDC_DECIMALS",
+    inputs: [],
+    outputs: [{ name: "", type: "uint8" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "USDC_TO_WAD",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "WAD",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "WETH_DECIMALS",
+    inputs: [],
+    outputs: [{ name: "", type: "uint8" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "acceptOwnership",
+    inputs: [],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "borrow",
+    inputs: [{ name: "amountUsdc", type: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "depositCollateral",
+    inputs: [{ name: "amountWeth", type: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "getAccountInfo",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [
+      {
+        name: "info",
+        type: "tuple",
+        components: [
+          { name: "collateralWeth", type: "uint256" },
+          { name: "principalWad", type: "uint256" },
+          { name: "accruedInterestWad", type: "uint256" },
+          { name: "badDebtWad", type: "uint256" },
+          { name: "totalDebtWad", type: "uint256" },
+          { name: "totalOwedUsdc", type: "uint256" },
+          { name: "collateralValueUsdWad", type: "uint256" },
+          { name: "healthFactor", type: "uint256" },
+        ],
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "getAccruedDebt",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "getCollateralValueInUsd",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "getDebtOwedUsdc",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "getHealthFactor",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "getPosition",
+    inputs: [{ name: "user", type: "address" }],
+    outputs: [
+      {
+        name: "",
+        type: "tuple",
+        components: [
+          { name: "collateralWeth", type: "uint256" },
+          { name: "principalWad", type: "uint256" },
+          { name: "interestScaled", type: "uint256" },
+          { name: "badDebtWad", type: "uint256" },
+          { name: "lastAccrualTimestamp", type: "uint256" },
+        ],
+      },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "i_priceFeed",
+    inputs: [],
+    outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "i_usdc",
+    inputs: [],
+    outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "i_weth",
+    inputs: [],
+    outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "liquidate",
+    inputs: [
+      { name: "borrower", type: "address" },
+      { name: "debtToCoverUsdc", type: "uint256" },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "owner",
+    inputs: [],
+    outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "pendingOwner",
+    inputs: [],
+    outputs: [{ name: "", type: "address" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "renounceOwnership",
+    inputs: [],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "repay",
+    inputs: [{ name: "amountUsdc", type: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "s_availableLiquidity",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "s_totalBadDebt",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "s_totalCollateral",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "s_totalPrincipal",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "supplyLiquidity",
+    inputs: [{ name: "amountUsdc", type: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "transferOwnership",
+    inputs: [{ name: "newOwner", type: "address" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "withdrawCollateral",
+    inputs: [{ name: "amountWeth", type: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "withdrawLiquidity",
+    inputs: [{ name: "amountUsdc", type: "uint256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "event",
+    name: "BadDebtRecorded",
+    inputs: [
+      { name: "borrower", type: "address", indexed: true },
+      { name: "badDebtWad", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "Borrowed",
+    inputs: [
+      { name: "user", type: "address", indexed: true },
+      { name: "amountUsdc", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "CollateralDeposited",
+    inputs: [
+      { name: "user", type: "address", indexed: true },
+      { name: "amountWeth", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "CollateralWithdrawn",
+    inputs: [
+      { name: "user", type: "address", indexed: true },
+      { name: "amountWeth", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "InterestAccrued",
+    inputs: [
+      { name: "user", type: "address", indexed: true },
+      { name: "elapsed", type: "uint256", indexed: false },
+      { name: "accruedInterestWad", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "Liquidated",
+    inputs: [
+      { name: "liquidator", type: "address", indexed: true },
+      { name: "borrower", type: "address", indexed: true },
+      { name: "debtCoveredUsdc", type: "uint256", indexed: false },
+      { name: "collateralSeized", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "LiquiditySupplied",
+    inputs: [
+      { name: "owner", type: "address", indexed: true },
+      { name: "amountUsdc", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "LiquidityWithdrawn",
+    inputs: [
+      { name: "owner", type: "address", indexed: true },
+      { name: "amountUsdc", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "OwnershipTransferStarted",
+    inputs: [
+      { name: "previousOwner", type: "address", indexed: true },
+      { name: "newOwner", type: "address", indexed: true },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "OwnershipTransferred",
+    inputs: [
+      { name: "previousOwner", type: "address", indexed: true },
+      { name: "newOwner", type: "address", indexed: true },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "Repaid",
+    inputs: [
+      { name: "user", type: "address", indexed: true },
+      { name: "amountUsdc", type: "uint256", indexed: false },
+      { name: "interestPaidWad", type: "uint256", indexed: false },
+      { name: "principalPaidWad", type: "uint256", indexed: false },
+      { name: "badDebtPaidWad", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  ...lendingVaultErrorsAbi,
+] as const;
+
+export const mockErc20Abi = [
+  {
+    type: "constructor",
+    inputs: [
+      { name: "name_", type: "string" },
+      { name: "symbol_", type: "string" },
+      { name: "decimals_", type: "uint8" },
+    ],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "allowance",
+    inputs: [
+      { name: "owner", type: "address" },
+      { name: "spender", type: "address" },
+    ],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "approve",
+    inputs: [
+      { name: "spender", type: "address" },
+      { name: "value", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "balanceOf",
+    inputs: [{ name: "account", type: "address" }],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "burn",
+    inputs: [
+      { name: "from", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "decimals",
+    inputs: [],
+    outputs: [{ name: "", type: "uint8" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "mint",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "amount", type: "uint256" },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "name",
+    inputs: [],
+    outputs: [{ name: "", type: "string" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "symbol",
+    inputs: [],
+    outputs: [{ name: "", type: "string" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "totalSupply",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "transfer",
+    inputs: [
+      { name: "to", type: "address" },
+      { name: "value", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "transferFrom",
+    inputs: [
+      { name: "from", type: "address" },
+      { name: "to", type: "address" },
+      { name: "value", type: "uint256" },
+    ],
+    outputs: [{ name: "", type: "bool" }],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "event",
+    name: "Approval",
+    inputs: [
+      { name: "owner", type: "address", indexed: true },
+      { name: "spender", type: "address", indexed: true },
+      { name: "value", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  {
+    type: "event",
+    name: "Transfer",
+    inputs: [
+      { name: "from", type: "address", indexed: true },
+      { name: "to", type: "address", indexed: true },
+      { name: "value", type: "uint256", indexed: false },
+    ],
+    anonymous: false,
+  },
+  ...erc20ErrorsAbi,
+] as const;
+
+export const mockV3AggregatorAbi = [
+  {
+    type: "constructor",
+    inputs: [
+      { name: "decimals_", type: "uint8" },
+      { name: "initialAnswer", type: "int256" },
+    ],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "VERSION",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "decimals",
+    inputs: [],
+    outputs: [{ name: "", type: "uint8" }],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "description",
+    inputs: [],
+    outputs: [{ name: "", type: "string" }],
+    stateMutability: "pure",
+  },
+  {
+    type: "function",
+    name: "getRoundData",
+    inputs: [{ name: "requestedRoundId", type: "uint80" }],
+    outputs: [
+      { name: "roundId", type: "uint80" },
+      { name: "answer", type: "int256" },
+      { name: "startedAt", type: "uint256" },
+      { name: "updatedAt", type: "uint256" },
+      { name: "answeredInRound", type: "uint80" },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "latestRoundData",
+    inputs: [],
+    outputs: [
+      { name: "roundId", type: "uint80" },
+      { name: "answer", type: "int256" },
+      { name: "startedAt", type: "uint256" },
+      { name: "updatedAt", type: "uint256" },
+      { name: "answeredInRound", type: "uint80" },
+    ],
+    stateMutability: "view",
+  },
+  {
+    type: "function",
+    name: "setDecimals",
+    inputs: [{ name: "decimals_", type: "uint8" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "updateAnswer",
+    inputs: [{ name: "answer", type: "int256" }],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "updateRoundData",
+    inputs: [
+      { name: "roundId", type: "uint80" },
+      { name: "answer", type: "int256" },
+      { name: "startedAt", type: "uint256" },
+      { name: "updatedAt", type: "uint256" },
+      { name: "answeredInRound", type: "uint80" },
+    ],
+    outputs: [],
+    stateMutability: "nonpayable",
+  },
+  {
+    type: "function",
+    name: "version",
+    inputs: [],
+    outputs: [{ name: "", type: "uint256" }],
+    stateMutability: "pure",
+  },
+] as const;
+
+export const allErrorsAbi = [...lendingVaultErrorsAbi, ...erc20ErrorsAbi] as const;
