@@ -209,6 +209,55 @@ The uncovered branch in `LendingVault.sol` is the compile-time `CLOSE_FACTOR != 
 - **Minimal Scope:** Single WETH/USDC market, fixed 5% simple APR (no utilization-based IRM), no ERC-4626 shares, no governance or pause switch, no repay-on-behalf, and no minimum borrow size (dust positions may be uneconomic to liquidate for gas; sub-wei collateral seizures revert until underwater).
 - **Ownership & Direct Transfers:** `Ownable2Step` restricts only `supplyLiquidity` and `withdrawLiquidity`; `renounceOwnership()` is not disabled and permanently locks LP operations if called. Unsolicited direct token transfers are ignored by accounting and remain locked.
 
+## Off-Chain Toolkit (viem / TypeScript)
+
+[`offchain/`](offchain/) provides a standalone Node.js / TypeScript CLI toolkit built on `viem` v2 (strict TypeScript, ESM, no frontend framework):
+
+- Strictly typed `as const` ABIs for `LendingVault`, `OracleLib`, `MockERC20`, and `MockV3Aggregator`
+- Event-based borrower discovery from `Borrowed` logs via `getContractEvents`
+- Batched protocol and position monitoring via `getAccountInfo`
+- Pre-flight `simulateContract` checks with custom error decoding (`LendingVault__*` / `OracleLib__*`)
+- Automated liquidation execution (`liquidate(borrower, maxUint256)`) with `Liquidated` / `BadDebtRecorded` log parsing
+
+### Quickstart
+
+```bash
+# Terminal 1: start local Anvil
+anvil
+
+# Terminal 2: deploy vault and mocks
+forge script script/DeployLendingVault.s.sol \
+  --rpc-url http://127.0.0.1:8545 \
+  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
+  --broadcast
+
+# Configure and run the off-chain scripts
+cd offchain
+npm install
+cp .env.example .env
+# Populate VAULT_ADDRESS, WETH_ADDRESS, USDC_ADDRESS, PRICE_FEED_ADDRESS in offchain/.env
+npm run typecheck
+npm run demo       # supply -> deposit/borrow -> price crash -> liquidate
+npm run monitor    # print current vault globals and borrower table
+npm run liquidator # liquidate any positions with HF < 1.0
+```
+
+See [`offchain/README.md`](offchain/README.md) for details.
+
+### Example Output
+
+```text
+=== After Price Crash (ETH = $1,500) ===
+Block #8 | ETH/USD: $1500.00 (age: 0s)
+Available Liquidity: 97200.00 USDC | Total Collateral: 2.0000 WETH | Total Principal: 2800.00 USDC | Total Bad Debt: 0.00 USDC
+
+Borrower                                   | Collateral (WETH) | Debt (USDC) | Bad Debt | Health Factor | Status
+-------------------------------------------+-------------------+-------------+----------+---------------+-------------
+0x70997970C51812dc3A010C7d01b50e0d17dc79C8 |            2.0000 | 2800.000005 | 0.000000 |        0.8571 | LIQUIDATABLE
+
+[liquidator] Liquidated 0x70997970C51812dc3A010C7d01b50e0d17dc79C8 | paid: 2800.000005 USDC | seized: 1.960003 WETH | tx: 0x...
+```
+
 ## License
 
 MIT
