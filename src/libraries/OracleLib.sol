@@ -33,12 +33,18 @@ library OracleLib {
 
         if (answer <= 0) revert OracleLib__InvalidPrice(answer);
         if (updatedAt == 0) revert OracleLib__InvalidTimestamp();
-        // Checked before subtracting from block.timestamp to prevent underflow.
+        uint256 currentTime = block.timestamp;
+        // Checked before subtracting from currentTime to prevent underflow.
         // forge-lint: disable-next-line(block-timestamp)
-        if (updatedAt > block.timestamp) revert OracleLib__FutureTimestamp(updatedAt, block.timestamp);
+        if (updatedAt > currentTime) revert OracleLib__FutureTimestamp(updatedAt, currentTime);
         if (answeredInRound < roundId) revert OracleLib__IncompleteRound(roundId, answeredInRound);
+        uint256 age;
+        unchecked {
+            // Safe: updatedAt <= currentTime checked above.
+            age = currentTime - updatedAt;
+        }
         // forge-lint: disable-next-line(block-timestamp)
-        if (block.timestamp - updatedAt > TIMEOUT) revert OracleLib__StalePrice(updatedAt, block.timestamp);
+        if (age > TIMEOUT) revert OracleLib__StalePrice(updatedAt, currentTime);
 
         // Safe: answer > 0 checked above.
         // forge-lint: disable-next-line(unsafe-typecast)
