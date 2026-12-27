@@ -135,7 +135,7 @@ forge build --sizes
 ```
 
 Solc `0.8.24`, `evm_version = "cancun"`, optimizer enabled (`200` runs):
-- `LendingVault` runtime bytecode: `7,806` bytes (`16,770`-byte EIP-170 margin).
+- `LendingVault` runtime bytecode: `8,621` bytes (`15,955`-byte EIP-170 margin).
 
 ### Tests & Coverage
 
@@ -200,7 +200,7 @@ The uncovered branch in `LendingVault.sol` is the compile-time `CLOSE_FACTOR != 
 
 ## Security Considerations & Known Limitations
 
-- **Reentrancy & CEI:** All state-changing external functions use `ReentrancyGuard` (`nonReentrant`) and write state before `SafeERC20` transfers. `liquidate` executes inbound `safeTransferFrom` before outbound `safeTransfer`.
+- **Reentrancy & CEI:** All state-changing external functions use `ReentrancyGuardTransient` (EIP-1153 transient storage, Cancun) and write state before `SafeERC20` transfers. `liquidate` executes inbound `safeTransferFrom` before outbound `safeTransfer`.
 - **Oracle Validation (`OracleLib`):** Rejects wrong decimals (`!= 8`), non-positive answers (`<= 0`), zero timestamps, future timestamps (`updatedAt > block.timestamp`), incomplete rounds (`answeredInRound < roundId`), and stale rounds (`> 3 hours`). Single immutable feed with no fallback oracle, `minAnswer`/`maxAnswer` bounds check, or L2 sequencer uptime check. Liquidations pause during outages while deposits, repayments, debt-free withdrawals, and LP operations keep working.
 - **USDC Peg Assumption:** `1 USDC = 1 USD` with no USDC/USD feed. A depeg below `$1` accelerates liquidations; a depeg above `$1` delays them and increases bad-debt exposure.
 - **Token Restrictions:** Fee-on-transfer, rebasing, ERC-777 callback, and blocklist/pausable tokens are unsupported. Mainnet USDC blocklisting of the vault, a borrower, or a liquidator blocks affected transfers.
@@ -223,26 +223,16 @@ The uncovered branch in `LendingVault.sol` is the compile-time `CLOSE_FACTOR != 
 
 ```bash
 # Terminal 1: start local Anvil
-anvil
+make anvil
 
-# Terminal 2: deploy vault and mocks
-forge script script/DeployLendingVault.s.sol \
-  --rpc-url http://127.0.0.1:8545 \
-  --private-key 0xac0974bec39a17e36ba4a6b4d238ff944bacb478cbed5efcae784d7bf4f2ff80 \
-  --broadcast
-
-# Configure and run the off-chain scripts
-cd offchain
-npm install
-cp .env.example .env
-# Populate VAULT_ADDRESS, WETH_ADDRESS, USDC_ADDRESS, PRICE_FEED_ADDRESS in offchain/.env
-npm run typecheck
-npm run demo       # supply -> deposit/borrow -> price crash -> liquidate
-npm run monitor    # print current vault globals and borrower table
-npm run liquidator # liquidate any positions with HF < 1.0
+# Terminal 2: deploy contracts, sync offchain/.env automatically, and run the demo
+make deploy-local && make sync-env
+make offchain-install && make offchain-demo
 ```
 
-See [`offchain/README.md`](offchain/README.md) for details.
+Additional `Makefile` targets: `make offchain-monitor`, `make offchain-liquidate`, `make offchain-typecheck`, `make test`, `make snapshot-diff`. `make sync-env` parses `broadcast/DeployLendingVault.s.sol/31337/run-latest.json` and verifies mock token symbols/decimals against `LendingVault` constructor arguments before writing `offchain/.env`.
+
+See [`offchain/README.md`](offchain/README.md) for manual commands and configuration details.
 
 ### Example Output
 
