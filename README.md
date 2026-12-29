@@ -13,7 +13,18 @@ Minimal overcollateralized WETH/USDC lending vault written in Solidity `0.8.24` 
 - **Liquidation & Bad Debt:** Permissionless liquidation with `100%` close factor and `5%` bonus when `Health Factor < 1e18`. If collateral cannot cover debt plus bonus (`justifiedWad < coverWad`), all collateral is seized, the liquidator pays floor-rounded justified USDC (skipping the transfer if `0` on sub-micro-USDC dust), and uncovered debt moves into a frozen, non-accruing `badDebtWad` bucket that blocks new borrows until repaid.
 - **Liquidity Provider:** The `Ownable2Step` owner is the sole LP via `supplyLiquidity` and `withdrawLiquidity`. No ERC-4626 shares or LP tokens.
 
-Full specification, rounding rules, and worked examples are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md).
+Full specification, rounding rules, and worked examples are in [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md). Threat model, EIP-1153/Cancun requirements, Chainlink oracle assumptions, rounding policy, and storage packing bounds are in [`SECURITY.md`](SECURITY.md).
+
+## Sepolia Testnet Deployment
+
+Live end-to-end interactions (`supplyLiquidity`, `depositCollateral`, `borrow`) were executed on Sepolia (`chainId: 11155111`) against the live Chainlink `ETH/USD` feed.
+
+| Contract | Address | Notes |
+| --- | --- | --- |
+| `LendingVault` | [`0x9628c9BD0CC9f5543F5D9c4CDcc48854131438bC`](https://sepolia.etherscan.io/address/0x9628c9BD0CC9f5543F5D9c4CDcc48854131438bC) | Verified on Etherscan |
+| `MockWETH` | [`0xAE92b935Eb25e93D136F6406986c96a4cbaf6dEa`](https://sepolia.etherscan.io/address/0xAE92b935Eb25e93D136F6406986c96a4cbaf6dEa) | 18-decimal test collateral |
+| `MockUSDC` | [`0x0E4547a13206CdBeA08152A40c517C16F9e32601`](https://sepolia.etherscan.io/address/0x0E4547a13206CdBeA08152A40c517C16F9e32601) | 6-decimal test borrow asset |
+| Chainlink `ETH/USD` Price Feed | [`0x694AA1769357215DE4FAC081bf1f309aDC325306`](https://sepolia.etherscan.io/address/0x694AA1769357215DE4FAC081bf1f309aDC325306) | Live Sepolia 8-decimal feed |
 
 ## Parameters
 
@@ -96,6 +107,7 @@ s_totalCollateral    <= weth.balanceOf(vault)
 ```text
 lending-vault/
 ├── docs/ARCHITECTURE.md
+├── SECURITY.md
 ├── src/
 │   ├── LendingVault.sol
 │   ├── interfaces/AggregatorV3Interface.sol
@@ -108,8 +120,11 @@ lending-vault/
 │   ├── unit/LendingVaultTest.t.sol
 │   ├── fuzz/LendingVaultFuzzTest.t.sol
 │   └── invariant/{Handler.t.sol, Invariants.t.sol}
+├── offchain/
+│   └── src/{abi.ts, client.ts, monitor.ts, liquidator.ts, demo.ts}
 ├── .github/workflows/test.yml
 ├── .env.example
+├── Makefile
 ├── foundry.toml
 └── foundry.lock
 ```
@@ -180,25 +195,31 @@ forge script script/DeployLendingVault.s.sol:DeployLendingVault \
 
 ## Test & Coverage Results
 
-- Unit tests (`test/unit/LendingVaultTest.t.sol`): `38 / 38` passed
-- Fuzz tests (`test/fuzz/LendingVaultFuzzTest.t.sol`): `8 / 8` passed (`1,000` runs each)
+- Unit tests (`test/unit/LendingVaultTest.t.sol`): `39 / 39` passed (including repeated tiny `borrow`/`repay` rounding and dust-free settlement tests)
+- Fuzz tests (`test/fuzz/LendingVaultFuzzTest.t.sol`): `9 / 9` passed (`1,000` runs each)
 - Invariant tests (`test/invariant/Invariants.t.sol`): `5 / 5` invariant checks passed (`256` runs x `128` depth = `32,768` calls, `0` discards)
+
+Coverage measured with `forge coverage --ir-minimum`:
 
 | File | % Lines | % Statements | % Branches | % Funcs |
 |---|---:|---:|---:|---:|
-| `src/LendingVault.sol` | 100.00% (204/204) | 100.00% (246/246) | 97.50% (39/40) | 100.00% (26/26) |
-| `src/libraries/OracleLib.sol` | 100.00% (12/12) | 100.00% (19/19) | 100.00% (6/6) | 100.00% (2/2) |
+| `src/LendingVault.sol` | 100.00% (235/235) | 99.65% (282/283) | 98.00% (49/50) | 100.00% (26/26) |
+| `src/libraries/OracleLib.sol` | 100.00% (15/15) | 100.00% (21/21) | 100.00% (6/6) | 100.00% (2/2) |
 | `script/DeployLendingVault.s.sol` | 100.00% (6/6) | 100.00% (6/6) | N/A (0/0) | 100.00% (1/1) |
 | `script/HelperConfig.s.sol` | 100.00% (20/20) | 100.00% (24/24) | 100.00% (2/2) | 100.00% (4/4) |
 | `test/mocks/MockERC20.sol` | 100.00% (8/8) | 100.00% (4/4) | N/A (0/0) | 100.00% (4/4) |
 | `test/mocks/MockV3Aggregator.sol` | 100.00% (25/25) | 100.00% (17/17) | N/A (0/0) | 100.00% (9/9) |
-| `test/unit/LendingVaultTest.t.sol` | 100.00% (39/39) | 100.00% (37/37) | 100.00% (6/6) | 100.00% (7/7) |
-| `test/invariant/Handler.t.sol` | 89.94% (304/338) | 93.79% (423/451) | 84.21% (80/95) | 86.96% (20/23) |
-| **Total** | **94.79%** (618/652) | **96.52%** (776/804) | **89.26%** (133/149) | **96.05%** (73/76) |
+| `test/unit/LendingVaultTest.t.sol` | 97.44% (38/39) | 91.89% (34/37) | 66.67% (4/6) | 100.00% (7/7) |
+| `test/invariant/Handler.t.sol` | 89.35% (302/338) | 93.13% (420/451) | 82.11% (78/95) | 91.30% (21/23) |
+| **Total** | **94.61%** (649/686) | **95.85%** (808/843) | **87.42%** (139/159) | **97.37%** (74/76) |
 
-The uncovered branch in `LendingVault.sol` is the compile-time `CLOSE_FACTOR != WAD` fallback; uncovered lines in `Handler.t.sol` are violation flags that stay unreached while invariants pass.
+The single uncovered branch/statement in `LendingVault.sol` is the compile-time `CLOSE_FACTOR != WAD` fallback; uncovered lines in `Handler.t.sol` are violation flags that stay unreached while invariants pass.
 
 ## Security Considerations & Known Limitations
+
+See [`SECURITY.md`](SECURITY.md) for the full security model—including the `Ownable2Step` threat model, Cancun/EIP-1153 deployment requirements, all 6 fail-closed `OracleLib` checks (plus L2 Sequencer Uptime Feed requirements), rounding policy, and `StoredPosition` `SafeCast` packing bounds.
+
+Key assumptions and limitations:
 
 - **Reentrancy & CEI:** All state-changing external functions use `ReentrancyGuardTransient` (EIP-1153 transient storage, Cancun) and write state before `SafeERC20` transfers. `liquidate` executes inbound `safeTransferFrom` before outbound `safeTransfer`.
 - **Oracle Validation (`OracleLib`):** Rejects wrong decimals (`!= 8`), non-positive answers (`<= 0`), zero timestamps, future timestamps (`updatedAt > block.timestamp`), incomplete rounds (`answeredInRound < roundId`), and stale rounds (`> 3 hours`). Single immutable feed with no fallback oracle, `minAnswer`/`maxAnswer` bounds check, or L2 sequencer uptime check. Liquidations pause during outages while deposits, repayments, debt-free withdrawals, and LP operations keep working.
@@ -214,7 +235,7 @@ The uncovered branch in `LendingVault.sol` is the compile-time `CLOSE_FACTOR != 
 [`offchain/`](offchain/) provides a standalone Node.js / TypeScript CLI toolkit built on `viem` v2 (strict TypeScript, ESM, no frontend framework):
 
 - Strictly typed `as const` ABIs for `LendingVault`, `OracleLib`, `MockERC20`, and `MockV3Aggregator`
-- Event-based borrower discovery from `Borrowed` logs via `getContractEvents`
+- Borrower discovery from `Borrowed` logs via `getContractEvents` (configurable via `FROM_BLOCK`, or bypassed via a comma-separated `BORROWERS` override for RPCs with tight `eth_getLogs` block-range limits)
 - Batched protocol and position monitoring via `getAccountInfo`
 - Pre-flight `simulateContract` checks with custom error decoding (`LendingVault__*` / `OracleLib__*`)
 - Automated liquidation execution (`liquidate(borrower, maxUint256)`) with `Liquidated` / `BadDebtRecorded` log parsing
@@ -231,6 +252,16 @@ make offchain-install && make offchain-demo
 ```
 
 Additional `Makefile` targets: `make offchain-monitor`, `make offchain-liquidate`, `make offchain-typecheck`, `make test`, `make snapshot-diff`. `make sync-env` parses `broadcast/DeployLendingVault.s.sol/31337/run-latest.json` and verifies mock token symbols/decimals against `LendingVault` constructor arguments before writing `offchain/.env`.
+
+To monitor a live testnet deployment (such as Sepolia) against RPC endpoints with `eth_getLogs` range limits, point `offchain/.env` at the testnet RPC and deployed addresses and pass either `FROM_BLOCK` or `BORROWERS`:
+
+```bash
+# Scan Borrowed logs starting from deployment block
+FROM_BLOCK=<DEPLOY_BLOCK> make offchain-monitor
+
+# Or query specific borrower addresses directly (skips eth_getLogs)
+BORROWERS=0xYourBorrowerAddress make offchain-monitor
+```
 
 See [`offchain/README.md`](offchain/README.md) for manual commands and configuration details.
 
