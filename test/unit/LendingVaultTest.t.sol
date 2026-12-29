@@ -707,6 +707,125 @@ contract LendingVaultTest is Test {
         assertEq(vault.s_totalPrincipal(), 0);
     }
 
+    function test_RepeatedTinyBorrowRepayCyclesPreventValueExtractionAndDust() public {
+        // 1. Same-block 1 micro-USDC cycles (dt = 0): zero value extracted, zero residual dust.
+        vm.prank(alice);
+        vault.depositCollateral(1e18);
+
+        uint256 aliceStartUsdc = usdc.balanceOf(alice);
+        for (uint256 i = 0; i < 20; i++) {
+            vm.startPrank(alice);
+            vault.borrow(1);
+            vault.repay(i % 2 == 0 ? 1 : type(uint256).max);
+            vm.stopPrank();
+        }
+        assertEq(usdc.balanceOf(alice), aliceStartUsdc);
+        assertEq(vault.s_availableLiquidity(), INITIAL_LIQUIDITY);
+        assertEq(vault.s_totalPrincipal(), 0);
+        LendingVault.Position memory alicePos = vault.getPosition(alice);
+        assertEq(alicePos.principalWad, 0);
+        assertEq(alicePos.interestScaled, 0);
+        assertEq(alicePos.lastAccrualTimestamp, 0);
+        assertEq(alicePos.badDebtWad, 0);
+
+        // 2. Small time-delta (1s..5s) full-repay cycles with 1 micro-USDC: rounding strictly favors vault.
+        uint256 totalBorrowed;
+        uint256 totalRepaid;
+        for (uint256 i = 0; i < 15; i++) {
+            vm.prank(alice);
+            vault.borrow(1);
+            totalBorrowed += 1;
+
+            _warpAndRefreshOracle((i % 5) + 1);
+
+            uint256 balBefore = usdc.balanceOf(alice);
+            vm.prank(alice);
+            vault.repay(type(uint256).max);
+            uint256 paid = balBefore - usdc.balanceOf(alice);
+            assertEq(paid, 2);
+            totalRepaid += paid;
+
+            alicePos = vault.getPosition(alice);
+            assertEq(alicePos.principalWad, 0);
+            assertEq(alicePos.interestScaled, 0);
+            assertEq(alicePos.lastAccrualTimestamp, 0);
+            assertEq(vault.getAccruedDebt(alice), 0);
+            assertEq(vault.getDebtOwedUsdc(alice), 0);
+        }
+        assertEq(totalRepaid, 30);
+        assertGt(totalRepaid, totalBorrowed);
+        assertEq(aliceStartUsdc - usdc.balanceOf(alice), totalRepaid - totalBorrowed);
+        assertEq(vault.s_availableLiquidity(), INITIAL_LIQUIDITY + (totalRepaid - totalBorrowed));
+        assertEq(usdc.balanceOf(address(vault)), vault.s_availableLiquidity());
+
+        // 3. Adversarial repeated borrow(1) + partial repay(1) across 1s deltas cannot round away interest dust.
+        vm.prank(bob);
+        vault.depositCollateral(1e18);
+        uint256 bobStartUsdc = usdc.balanceOf(bob);
+        uint256 prevPrincipalWad;
+
+        for (uint256 i = 0; i < 25; i++) {
+            vm.prank(bob);
+            vault.borrow(1);
+            _warpAndRefreshOracle(1);
+            vm.prank(bob);
+            vault.repay(1);
+
+            LendingVault.Position memory bobPos = vault.getPosition(bob);
+            assertGt(bobPos.principalWad, prevPrincipalWad);
+            assertGt(bobPos.lastAccrualTimestamp, 0);
+            prevPrincipalWad = bobPos.principalWad;
+        }
+
+        // Bob extracted 0 USDC net, still owes dust debt, and cannot exit full collateral until settling.
+        assertEq(usdc.balanceOf(bob), bobStartUsdc);
+        assertGe(vault.getDebtOwedUsdc(bob), 1);
+        vm.expectRevert(abi.encodeWithSelector(LendingVault.LendingVault__HealthFactorTooLow.selector, 0));
+        vm.prank(bob);
+        vault.withdrawCollateral(type(uint256).max);
+
+        uint256 bobFinalOwed = vault.getDebtOwedUsdc(bob);
+        vm.prank(bob);
+        vault.repay(type(uint256).max);
+        assertEq(bobStartUsdc - usdc.balanceOf(bob), bobFinalOwed);
+        assertGt(bobFinalOwed, 0);
+
+        LendingVault.Position memory bobAfter = vault.getPosition(bob);
+        assertEq(bobAfter.principalWad, 0);
+        assertEq(bobAfter.interestScaled, 0);
+        assertEq(bobAfter.lastAccrualTimestamp, 0);
+        assertEq(bobAfter.badDebtWad, 0);
+        assertEq(vault.getAccruedDebt(bob), 0);
+        assertEq(vault.getDebtOwedUsdc(bob), 0);
+
+        vm.prank(bob);
+        vault.withdrawCollateral(type(uint256).max);
+        assertEq(vault.getPosition(bob).collateralWeth, 0);
+
+        // 4. 1-wei WETH cannot borrow 1 micro-USDC; minimal collateral (625_000_000 wei) settles cleanly with zero dust.
+        vm.startPrank(charlie);
+        vault.depositCollateral(1);
+        vm.expectRevert(abi.encodeWithSelector(LendingVault.LendingVault__HealthFactorTooLow.selector, 1_600_000_000));
+        vault.borrow(1);
+
+        vault.depositCollateral(625_000_000 - 1);
+        uint256 charlieStartUsdc = usdc.balanceOf(charlie);
+        vault.borrow(1);
+        vm.stopPrank();
+
+        _warpAndRefreshOracle(1);
+        vm.startPrank(charlie);
+        vault.repay(type(uint256).max);
+        vault.withdrawCollateral(type(uint256).max);
+        vm.stopPrank();
+
+        assertEq(charlieStartUsdc - usdc.balanceOf(charlie), 1);
+        assertEq(vault.getPosition(charlie).collateralWeth, 0);
+        assertEq(vault.getAccruedDebt(charlie), 0);
+        assertEq(vault.s_totalPrincipal(), 0);
+        assertEq(usdc.balanceOf(address(vault)), vault.s_availableLiquidity());
+    }
+
     function test_LiquidateRevertsOnZeroAmountAndHealthyPositions() public {
         vm.expectRevert(LendingVault.LendingVault__ZeroAmount.selector);
         vm.prank(liquidator);

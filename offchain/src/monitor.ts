@@ -46,11 +46,18 @@ export async function discoverBorrowers(
   publicClient: VaultPublicClient,
   vaultAddress: Address,
 ): Promise<Address[]> {
+  if (process.env.BORROWERS) {
+    return process.env.BORROWERS.split(",")
+      .map((a) => a.trim() as Address)
+      .filter(Boolean);
+  }
+
+  const fromBlock = process.env.FROM_BLOCK ? BigInt(process.env.FROM_BLOCK) : 0n;
   const logs = await publicClient.getContractEvents({
     address: vaultAddress,
     abi: lendingVaultAbi,
     eventName: "Borrowed",
-    fromBlock: 0n,
+    fromBlock,
     toBlock: "latest",
   });
 

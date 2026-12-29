@@ -261,6 +261,82 @@ contract LendingVaultFuzzTest is Test {
         assertEq(vault.getAccruedDebt(alice), 0);
     }
 
+    function testFuzz_RepeatedTinyBorrowRepayCyclesNoValueExtractionOrDust(
+        uint8 cycles,
+        uint256 borrowSeed,
+        uint256 dtSeed,
+        bool partialEachCycle
+    ) public {
+        cycles = uint8(bound(cycles, 2, 20));
+
+        uint256 collateral = 1e18;
+        _fundWeth(alice, collateral);
+        _fundUsdc(alice, 1_000e6);
+        vm.prank(alice);
+        vault.depositCollateral(collateral);
+
+        uint256 aliceStartUsdc = usdc.balanceOf(alice);
+        uint256 totalBorrowedUsdc;
+        uint256 totalRepaidUsdc;
+        bool anyPositiveDt;
+
+        for (uint256 i = 0; i < cycles; i++) {
+            uint256 borrowUsdc = (uint256(keccak256(abi.encode(borrowSeed, i))) % 10) + 1;
+            uint256 dt = uint256(keccak256(abi.encode(dtSeed, i))) % 31;
+            if (dt > 0) anyPositiveDt = true;
+
+            vm.prank(alice);
+            vault.borrow(borrowUsdc);
+            totalBorrowedUsdc += borrowUsdc;
+
+            if (dt > 0) {
+                skip(dt);
+                priceFeed.updateAnswer(2000e8);
+            }
+
+            uint256 balBefore = usdc.balanceOf(alice);
+            vm.prank(alice);
+            vault.repay(partialEachCycle ? borrowUsdc : type(uint256).max);
+            totalRepaidUsdc += balBefore - usdc.balanceOf(alice);
+        }
+
+        if (vault.getDebtOwedUsdc(alice) > 0) {
+            uint256 balBefore = usdc.balanceOf(alice);
+            vm.prank(alice);
+            vault.repay(type(uint256).max);
+            totalRepaidUsdc += balBefore - usdc.balanceOf(alice);
+        }
+
+        assertGe(totalRepaidUsdc, totalBorrowedUsdc);
+        if (anyPositiveDt) {
+            assertGt(totalRepaidUsdc, totalBorrowedUsdc);
+        }
+
+        uint256 netProtocolGain = totalRepaidUsdc - totalBorrowedUsdc;
+        assertEq(aliceStartUsdc - usdc.balanceOf(alice), netProtocolGain);
+        assertEq(vault.s_availableLiquidity(), MAX_VAULT_LIQUIDITY + netProtocolGain);
+        assertEq(usdc.balanceOf(address(vault)), vault.s_availableLiquidity());
+
+        LendingVault.Position memory pos = vault.getPosition(alice);
+        assertEq(pos.principalWad, 0);
+        assertEq(pos.interestScaled, 0);
+        assertEq(pos.lastAccrualTimestamp, 0);
+        assertEq(pos.badDebtWad, 0);
+        assertEq(vault.getAccruedDebt(alice), 0);
+        assertEq(vault.getDebtOwedUsdc(alice), 0);
+        assertEq(vault.s_totalPrincipal(), 0);
+        assertEq(vault.s_totalBadDebt(), 0);
+
+        skip(365 days);
+        assertEq(vault.getAccruedDebt(alice), 0);
+
+        vm.prank(alice);
+        vault.withdrawCollateral(type(uint256).max);
+        assertEq(vault.s_totalCollateral(), 0);
+        assertEq(weth.balanceOf(address(vault)), 0);
+        assertEq(weth.balanceOf(alice), collateral);
+    }
+
     struct LiqState {
         uint256 activeDebtBefore;
         uint256 maxCoverUsdc;
